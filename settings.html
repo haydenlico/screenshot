@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback Recorder Settings</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-right: 1px solid #dee2e6;
+        }
+        
+        .tab:last-child {
+            border-right: none;
+        }
+        
+        .tab.active {
+            background: #007bff;
+            color: white;
+        }
+        
+        .tab:hover:not(.active) {
+            background: #e9ecef;
+        }
+        
+        .tab-content {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .tab-pane {
+            display: none;
+        }
+        
+        .tab-pane.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            margin-right: 10px;
+            width: auto;
+        }
+        
+        .shortcut-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .shortcut-display {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-family: monospace;
+            min-width: 200px;
+        }
+        
+        .shortcut-button {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .shortcut-button:hover {
+            background: #5a6268;
+        }
+        
+        .actions {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: right;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .performance-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+        }
+        
+        .description {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #e1e1e1;
+            }
+            
+            .header,
+            .tab-content,
+            .actions {
+                background: #2d2d2d;
+            }
+            
+            .tab {
+                background: #3a3a3a;
+                color: #e1e1e1;
+                border-color: #444;
+            }
+            
+            .tab:hover:not(.active) {
+                background: #4a4a4a;
+            }
+            
+            .form-group input,
+            .form-group select {
+                background: #3a3a3a;
+                border-color: #555;
+                color: #e1e1e1;
+            }
+            
+            .shortcut-display,
+            .stat-card {
+                background: #3a3a3a;
+                border-color: #555;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ Feedback Recorder Settings</h1>
+            <p>Configure your feedback recording experience</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="shortcuts">Shortcuts</button>
+            <button class="tab" data-tab="screenshot">Screenshot</button>
+            <button class="tab" data-tab="ui">Interface</button>
+            <button class="tab" data-tab="session">Sessions</button>
+            <button class="tab" data-tab="performance">Performance</button>
+            <button class="tab" data-tab="updates">Updates</button>
+        </div>
+        
+        <div class="tab-content">
+            <div class="tab-pane active" id="shortcuts">
+                <h3>Keyboard Shortcuts</h3>
+                <div class="form-group">
+                    <label>Quick Capture</label>
+                    <div class="shortcut-input">
+                        <div class="shortcut-display" id="quickCaptureShortcut">CommandOrControl+Shift+F</div>
+                        <button class="shortcut-button" onclick="recordShortcut('quickCapture')">Change</button>
+                    </div>
+                    <div class="description">Take a screenshot and start feedback recording</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Start/Stop Recording</label>
+                    <div class="shortcut-input">
+                        <div class="shortcut-display" id="startRecordingShortcut">CommandOrControl+Shift+R</div>
+                        <button class="shortcut-button" onclick="recordShortcut('startRecording')">Change</button>
+                    </div>
+                    <div class="description">Toggle recording on/off</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Show Settings</label>
+                    <div class="shortcut-input">
+                        <div class="shortcut-display" id="showSettingsShortcut">CommandOrControl+Shift+S</div>
+                        <button class="shortcut-button" onclick="recordShortcut('showSettings')">Change</button>
+                    </div>
+                    <div class="description">Open this settings window</div>
+                </div>
+            </div>
+            
+            <div class="tab-pane" id="screenshot">
+                <h3>Screenshot Settings</h3>
+                <div class="form-group">
+                    <label for="screenshotQuality">Image Quality</label>
+                    <input type="range" id="screenshotQuality" min="0.1" max="1" step="0.1" value="0.8">
+                    <div class="description">Higher quality = larger file sizes</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="screenshotFormat">Image Format</label>
+                    <select id="screenshotFormat">
+                        <option value="png">PNG (Lossless)</option>
+                        <option value="jpg">JPG (Compressed)</option>
+                    </select>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="multiMonitorSupport">
+                    <label for="multiMonitorSupport">Multi-monitor Support</label>
+                </div>
+                <div class="description">Capture screenshots from all connected displays</div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoOptimizeScreenshots">
+                    <label for="autoOptimizeScreenshots">Auto-optimize Images</label>
+                </div>
+                <div class="description">Automatically compress and optimize screenshots</div>
+            </div>
+            
+            <div class="tab-pane" id="ui">
+                <h3>User Interface</h3>
+                <div class="form-group">
+                    <label for="floatingPosition">Floating Button Position</label>
+                    <select id="floatingPosition">
+                        <option value="top-left">Top Left</option>
+                        <option value="top-right">Top Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                        <option value="bottom-right">Bottom Right</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="themeMode">Theme</label>
+                    <select id="themeMode">
+                        <option value="auto">Auto (Follow System)</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="alwaysOnTop">
+                    <label for="alwaysOnTop">Keep Windows Always on Top</label>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="hideFromDock">
+                    <label for="hideFromDock">Hide from Dock/Taskbar</label>
+                </div>
+            </div>
+            
+            <div class="tab-pane" id="session">
+                <h3>Session Management</h3>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoSaveSessions">
+                    <label for="autoSaveSessions">Auto-save Sessions</label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="autoSaveInterval">Auto-save Interval (seconds)</label>
+                    <input type="number" id="autoSaveInterval" min="10" max="300" value="30">
+                    <div class="description">How often to automatically save session data</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="maxSessionItems">Maximum Session Items</label>
+                    <input type="number" id="maxSessionItems" min="10" max="1000" value="100">
+                    <div class="description">Limit the number of items stored in memory</div>
+                </div>
+            </div>
+            
+            <div class="tab-pane" id="performance">
+                <h3>Performance Monitoring</h3>
+                <div class="performance-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="uptimeValue">-</div>
+                        <div class="stat-label">Uptime (minutes)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="memoryValue">-</div>
+                        <div class="stat-label">Memory Usage (MB)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="screenshotCountValue">-</div>
+                        <div class="stat-label">Screenshots Taken</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avgScreenshotTimeValue">-</div>
+                        <div class="stat-label">Avg Screenshot Time (ms)</div>
+                    </div>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="memoryOptimization">
+                    <label for="memoryOptimization">Enable Memory Optimization</label>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoGarbageCollection">
+                    <label for="autoGarbageCollection">Auto Garbage Collection</label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="maxMemoryMB">Memory Limit (MB)</label>
+                    <input type="number" id="maxMemoryMB" min="128" max="2048" value="512">
+                    <div class="description">Trigger garbage collection when this limit is reached</div>
+                </div>
+            </div>
+            
+            <div class="tab-pane" id="updates">
+                <h3>Auto-updater</h3>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoCheckUpdates">
+                    <label for="autoCheckUpdates">Check for Updates Automatically</label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="updateChannel">Update Channel</label>
+                    <select id="updateChannel">
+                        <option value="stable">Stable</option>
+                        <option value="beta">Beta</option>
+                        <option value="alpha">Alpha</option>
+                    </select>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="checkForUpdates()">Check for Updates Now</button>
+                    <button class="btn btn-danger" onclick="restartApp()">Restart Application</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <button class="btn btn-secondary" onclick="resetToDefaults()">Reset to Defaults</button>
+            <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        </div>
+    </div>
+    
+    <script src="settings.js"></script>
+</body>
+</html>

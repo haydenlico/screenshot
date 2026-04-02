@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(145deg, rgba(0,0,0,0.95), rgba(20,20,30,0.95));
+            color: white;
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 
+                0 20px 40px rgba(0,0,0,0.4),
+                0 4px 8px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        
+        .recording-container {
+            padding: 24px;
+            max-width: 420px;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .session-count {
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .screenshot-section {
+            margin-bottom: 20px;
+        }
+
+        .screenshot-preview {
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: rgba(255,255,255,0.7);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .screenshot-preview:hover {
+            background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .screenshot-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .screenshot-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+            opacity: 0.6;
+        }
+
+        .screenshot-text {
+            font-weight: 500;
+        }
+
+        .voice-section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .voice-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .voice-indicator {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            box-shadow: 0 6px 12px rgba(255, 107, 107, 0.3);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .voice-indicator::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+        
+        .voice-indicator:hover {
+            transform: scale(1.08);
+            box-shadow: 0 8px 16px rgba(255, 107, 107, 0.4);
+        }
+
+        .voice-indicator:hover::before {
+            opacity: 0.5;
+        }
+        
+        .voice-indicator:active {
+            transform: scale(0.95);
+        }
+
+        .voice-indicator .icon {
+            font-size: 24px;
+            z-index: 1;
+        }
+        
+        .voice-indicator.recording {
+            animation: pulseRecord 2s ease-in-out infinite;
+            background: linear-gradient(135deg, #ff4757, #c44569);
+            box-shadow: 0 6px 12px rgba(255, 71, 87, 0.4);
+        }
+
+        .voice-indicator.recording::before {
+            background: linear-gradient(135deg, #ff4757, #c44569);
+        }
+        
+        .voice-indicator.processing {
+            animation: processing 1.5s linear infinite;
+            background: linear-gradient(135deg, #ffd93d, #ff8e53);
+            box-shadow: 0 6px 12px rgba(255, 217, 61, 0.4);
+        }
+
+        .voice-indicator.processing::before {
+            background: linear-gradient(135deg, #ffd93d, #ff8e53);
+        }
+
+        .voice-status {
+            flex: 1;
+        }
+
+        .voice-timer {
+            font-size: 18px;
+            font-weight: 700;
+            color: #4ecdc4;
+            margin-bottom: 4px;
+        }
+
+        .voice-label {
+            font-size: 14px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .voice-text {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 80px;
+            max-height: 120px;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+            resize: none;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .voice-text:focus {
+            outline: none;
+            background: rgba(255,255,255,0.08);
+            border-color: #4ecdc4;
+            box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.2);
+        }
+
+        .voice-text::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .voice-text::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+        .voice-text::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+
+        .voice-text::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        .voice-text::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            min-width: 120px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            transition: all 0.5s ease;
+            transform: translate(-50%, -50%);
+        }
+
+        .btn:hover::before {
+            width: 200px;
+            height: 200px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 4px 8px rgba(78, 205, 196, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.15);
+            border-color: rgba(255,255,255,0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4757, #c44569);
+            color: white;
+            box-shadow: 0 4px 8px rgba(255, 71, 87, 0.3);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 71, 87, 0.4);
+        }
+
+        .btn-danger:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Animations */
+        @keyframes pulseRecord {
+            0%, 100% {
+                box-shadow: 
+                    0 6px 12px rgba(255, 71, 87, 0.4),
+                    0 0 0 0 rgba(255, 71, 87, 0.4);
+            }
+            50% {
+                box-shadow: 
+                    0 6px 12px rgba(255, 71, 87, 0.6),
+                    0 0 0 8px rgba(255, 71, 87, 0);
+            }
+        }
+
+        @keyframes processing {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Responsive design */
+        @media (max-width: 480px) {
+            .recording-container {
+                padding: 16px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                min-width: 100%;
+            }
+
+            .voice-controls {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .voice-indicator {
+                margin: 0 auto;
+            }
+        }
+
+        /* Dark mode adjustments */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(145deg, rgba(0,0,0,0.98), rgba(10,10,15,0.98));
+            }
+        }
+
+        /* Windows-specific adjustments */
+        @media screen and (-ms-high-contrast: active), (-ms-high-contrast: none) {
+            body {
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="recording-container fade-in">
+        <button class="close-btn" id="closeBtn" title="Close">✕</button>
+        
+        <div class="header">
+            <div class="status" id="status">Screenshot Captured!</div>
+            <div class="session-count" id="sessionCount">0 items</div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <div class="screenshot-section">
+            <div class="screenshot-preview" id="preview">
+                <div class="screenshot-icon">📷</div>
+                <div class="screenshot-text">Screenshot ready</div>
+            </div>
+        </div>
+
+        <div class="voice-section">
+            <div class="section-title">
+                <span>🎤</span>
+                Voice Commentary
+            </div>
+            
+            <div class="voice-controls">
+                <div class="voice-indicator" id="voiceBtn">
+                    <div class="icon">🎤</div>
+                </div>
+                
+                <div class="voice-status">
+                    <div class="voice-timer" id="voiceTimer">0:00</div>
+                    <div class="voice-label" id="voiceLabel">Click to record</div>
+                </div>
+            </div>
+            
+            <textarea 
+                class="voice-text" 
+                id="voiceText" 
+                placeholder="Click the microphone to record voice commentary, or type your notes here..."
+                rows="4"
+            ></textarea>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-danger" id="cancelBtn">
+                <span>Cancel</span>
+            </button>
+            <button class="btn btn-secondary" id="retakeBtn">
+                <span>Retake</span>
+            </button>
+            <button class="btn btn-primary" id="saveBtn">
+                <span>Save & Continue</span>
+            </button>
+        </div>
+
+        <div class="controls" style="margin-top: 8px;">
+            <button class="btn btn-secondary" id="exportBtn">
+                <span>📤 Export Session</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        
+        // State management
+        let currentScreenshot = '';
+        let isRecordingVoice = false;
+        let voiceText = '';
+        let sessionCount = 0;
+        let recordingStartTime = 0;
+        let timerInterval = null;
+        let progressInterval = null;
+        
+        // Elements
+        const status = document.getElementById('status');
+        const preview = document.getElementById('preview');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceIcon = voiceBtn.querySelector('.icon');
+        const voiceTimer = document.getElementById('voiceTimer');
+        const voiceLabel = document.getElementById('voiceLabel');
+        const voiceTextEl = document.getElementById('voiceText');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const sessionCountEl = document.getElementById('sessionCount');
+        const closeBtn = document.getElementById('closeBtn');
+        const progressFill = document.getElementById('progressFill');
+
+        // Initialize
+        function init() {
+            updateSessionCount();
+            animateProgress(0, 100, 1000);
+        }
+
+        // Progress animation
+        function animateProgress(from, to, duration) {
+            const start = Date.now();
+            const animate = () => {
+                const elapsed = Date.now() - start;
+                const progress = Math.min(elapsed / duration, 1);
+                const value = from + (to - from) * progress;
+                
+                progressFill.style.width = `${value}%`;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                }
+            };
+            animate();
+        }
+
+        // Timer functions
+        function startTimer() {
+            recordingStartTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - recordingStartTime;
+                const seconds = Math.floor(elapsed / 1000);
+                const minutes = Math.floor(seconds / 60);
+                voiceTimer.textContent = `${minutes}:${(seconds % 60).toString().padStart(2, '0')}`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            stopTimer();
+            voiceTimer.textContent = '0:00';
+        }
+
+        // Screenshot handling
+        if (window.electronAPI && window.electronAPI.onScreenshotTaken) {
+            window.electronAPI.onScreenshotTaken((event, data) => {
+                if (data.screenshots && data.screenshots.length > 0) {
+                    currentScreenshot = data.screenshots[0].filename;
+                    
+                    // Update preview
+                    preview.innerHTML = `
+                        <div class="screenshot-icon">✅</div>
+                        <div class="screenshot-text">${currentScreenshot}</div>
+                    `;
+                    
+                    if (data.multiMonitor && data.screenshots.length > 1) {
+                        status.textContent = `${data.screenshots.length} screenshots captured!`;
+                    } else {
+                        status.textContent = 'Screenshot captured successfully!';
+                    }
+                    
+                    updateSessionCount();
+                }
+            });
+        }
+
+        // Voice recording
+        voiceBtn.addEventListener('click', () => {
+            if (!isRecordingVoice) {
+                startVoiceRecording();
+            } else {
+                stopVoiceRecording();
+            }
+        });
+
+        function startVoiceRecording() {
+            isRecordingVoice = true;
+            voiceBtn.classList.add('recording');
+            voiceIcon.textContent = '⏹️';
+            voiceLabel.textContent = 'Recording... (click to stop)';
+            status.textContent = '🔴 Recording voice commentary';
+            
+            startTimer();
+            
+            // TODO: Integrate with actual voice recording API
+            // For demonstration, simulate recording
+            setTimeout(() => {
+                if (isRecordingVoice) {
+                    // Simulate transcription result
+                    const simulatedText = "This is a sample voice transcription. In production, this would be the actual transcribed audio from the voice recording.";
+                    voiceTextEl.value = simulatedText;
+                    voiceText = simulatedText;
+                    stopVoiceRecording();
+                }
+            }, 3000);
+        }
+
+        function stopVoiceRecording() {
+            if (!isRecordingVoice) return;
+            
+            isRecordingVoice = false;
+            voiceBtn.classList.remove('recording');
+            voiceBtn.classList.add('processing');
+            voiceIcon.textContent = '⚡';
+            voiceLabel.textContent = 'Processing audio...';
+            status.textContent = '⚡ Processing voice commentary';
+            
+            stopTimer();
+            
+            // Simulate processing
+            setTimeout(() => {
+                voiceBtn.classList.remove('processing');
+                voiceIcon.textContent = '✅';
+                voiceLabel.textContent = 'Voice commentary added';
+                status.textContent = '✅ Voice commentary processed successfully!';
+                
+                // Reset voice button after delay
+                setTimeout(() => {
+                    voiceIcon.textContent = '🎤';
+                    voiceLabel.textContent = 'Click to record again';
+                }, 2000);
+            }, 1500);
+        }
+
+        // Text area handling
+        voiceTextEl.addEventListener('input', (e) => {
+            voiceText = e.target.value;
+            
+            if (voiceText.length > 0) {
+                voiceIcon.textContent = '📝';
+                voiceLabel.textContent = 'Text notes added';
+            } else if (!isRecordingVoice) {
+                voiceIcon.textContent = '🎤';
+                voiceLabel.textContent = 'Click to record';
+            }
+        });
+
+        // Control buttons
+        closeBtn.addEventListener('click', () => {
+            if (isRecordingVoice) {
+                stopVoiceRecording();
+            }
+            window.close();
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            if (isRecordingVoice) {
+                stopVoiceRecording();
+            }
+            window.close();
+        });
+
+        retakeBtn.addEventListener('click', async () => {
+            if (!window.electronAPI) return;
+            
+            status.textContent = '📸 Retaking screenshot...';
+            animateProgress(0, 100, 800);
+            
+            try {
+                const result = await window.electronAPI.startFeedback();
+                if (result.success) {
+                    status.textContent = '✅ New screenshot captured!';
+                } else {
+                    status.textContent = '❌ Failed to retake screenshot';
+                }
+            } catch (error) {
+                console.error('Retake error:', error);
+                status.textContent = '❌ Failed to retake screenshot';
+            }
+        });
+
+        saveBtn.addEventListener('click', async () => {
+            if (!window.electronAPI) return;
+            
+            const data = {
+                screenshots: currentScreenshot ? [{ filename: currentScreenshot }] : [],
+                voiceText: voiceTextEl.value,
+                notes: voiceTextEl.value,
+                timestamp: Date.now(),
+                duration: recordingStartTime ? Date.now() - recordingStartTime : 0
+            };
+            
+            status.textContent = '💾 Saving feedback...';
+            animateProgress(0, 100, 500);
+            
+            try {
+                const result = await window.electronAPI.stopRecording(data);
+                if (result.success) {
+                    status.textContent = '✅ Feedback saved successfully!';
+                    sessionCount++;
+                    updateSessionCount();
+                    
+                    // Reset interface for next capture
+                    setTimeout(() => {
+                        resetInterface();
+                        window.close();
+                    }, 1000);
+                } else {
+                    status.textContent = '❌ Failed to save feedback';
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                status.textContent = '❌ Failed to save feedback';
+            }
+        });
+
+        exportBtn.addEventListener('click', async () => {
+            if (!window.electronAPI) return;
+            
+            status.textContent = '📤 Exporting session...';
+            animateProgress(0, 100, 1000);
+            
+            try {
+                const result = await window.electronAPI.exportSession();
+                if (result.success) {
+                    status.textContent = `✅ Session exported successfully!`;
+                    setTimeout(() => {
+                        window.close();
+                    }, 2000);
+                } else {
+                    status.textContent = '❌ Failed to export session';
+                }
+            } catch (error) {
+                console.error('Export error:', error);
+                status.textContent = '❌ Failed to export session';
+            }
+        });
+
+        function resetInterface() {
+            voiceText = '';
+            voiceTextEl.value = '';
+            resetTimer();
+            voiceIcon.textContent = '🎤';
+            voiceLabel.textContent = 'Click to record';
+            status.textContent = 'Ready for next capture';
+        }
+
+        function updateSessionCount() {
+            // Update session count display
+            sessionCountEl.textContent = `${sessionCount} item${sessionCount !== 1 ? 's' : ''}`;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                cancelBtn.click();
+            } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                saveBtn.click();
+            } else if (e.key === ' ' && e.ctrlKey) {
+                e.preventDefault();
+                voiceBtn.click();
+            }
+        });
+
+        // Initialize the interface
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: rgba(0,0,0,0.95);
+            color: white;
+            overflow-y: auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #4ecdc4;
+        }
+        
+        .session-info {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .screenshots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .screenshot-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        
+        .screenshot-item:hover {
+            transform: translateY(-2px);
+            background: rgba(255,255,255,0.1);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+        
+        .screenshot-preview {
+            width: 100%;
+            height: 120px;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #999;
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .screenshot-info {
+            padding: 10px;
+        }
+        
+        .screenshot-timestamp {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+        
+        .screenshot-status {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-uncommented {
+            color: #ffa502;
+        }
+        
+        .status-commented {
+            color: #26de81;
+        }
+        
+        .status-in-doc {
+            color: #4ecdc4;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            padding: 20px 0;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background: #4ecdc4;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .btn-success {
+            background: #26de81;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .doc-preview {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            border-left: 3px solid #4ecdc4;
+        }
+        
+        .doc-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .doc-items {
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">Screenshot Gallery</div>
+        <div class="session-info">
+            <span id="screenshotCount">0 screenshots</span> • 
+            <span id="docCount">0 in doc</span>
+        </div>
+    </div>
+    
+    <div class="screenshots-grid" id="screenshotsGrid">
+        <!-- Screenshots will be populated here -->
+    </div>
+    
+    <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📸</div>
+        <div>No screenshots yet</div>
+        <div style="font-size: 12px; margin-top: 8px;">Click the floating button to capture your first screenshot</div>
+    </div>
+    
+    <div class="controls">
+        <button class="btn btn-secondary" id="clearAllBtn">Clear All</button>
+        <button class="btn btn-success" id="finishDocBtn" disabled>Finish Document</button>
+        <button class="btn btn-secondary" id="closeBtn">Close</button>
+    </div>
+    
+    <div class="doc-preview" id="docPreview" style="display: none;">
+        <div class="doc-title">Current Document</div>
+        <div class="doc-items" id="docItems">No items added yet</div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        let screenshots = [];
+        let currentDoc = [];
+        
+        // Elements
+        const screenshotsGrid = document.getElementById('screenshotsGrid');
+        const emptyState = document.getElementById('emptyState');
+        const screenshotCount = document.getElementById('screenshotCount');
+        const docCount = document.getElementById('docCount');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const finishDocBtn = document.getElementById('finishDocBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const docPreview = document.getElementById('docPreview');
+        const docItems = document.getElementById('docItems');
+        
+        // Load screenshots on startup
+        loadScreenshots();
+        
+        async function loadScreenshots() {
+            try {
+                const result = await ipcRenderer.invoke('get-screenshots');
+                screenshots = result.screenshots || [];
+                currentDoc = result.currentDoc || [];
+                renderScreenshots();
+                updateCounts();
+                updateDocPreview();
+            } catch (error) {
+                console.error('Failed to load screenshots:', error);
+            }
+        }
+        
+        function renderScreenshots() {
+            if (screenshots.length === 0) {
+                screenshotsGrid.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            screenshotsGrid.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            screenshotsGrid.innerHTML = screenshots.map(screenshot => `
+                <div class="screenshot-item" onclick="openScreenshot('${screenshot.id}')">
+                    <div class="screenshot-preview" style="background-image: url('${screenshot.thumbnail}')">
+                        ${!screenshot.thumbnail ? '📸' : ''}
+                    </div>
+                    <div class="screenshot-info">
+                        <div class="screenshot-timestamp">${formatTime(screenshot.timestamp)}</div>
+                        <div class="screenshot-status ${getStatusClass(screenshot)}">
+                            ${getStatusText(screenshot)}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function getStatusClass(screenshot) {
+            if (currentDoc.includes(screenshot.id)) return 'status-in-doc';
+            if (screenshot.comment) return 'status-commented';
+            return 'status-uncommented';
+        }
+        
+        function getStatusText(screenshot) {
+            if (currentDoc.includes(screenshot.id)) return 'In Document';
+            if (screenshot.comment) return 'Commented';
+            return 'Click to Comment';
+        }
+        
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        function openScreenshot(id) {
+            ipcRenderer.invoke('open-screenshot-comment', id);
+        }
+        
+        function updateCounts() {
+            screenshotCount.textContent = `${screenshots.length} screenshot${screenshots.length !== 1 ? 's' : ''}`;
+            docCount.textContent = `${currentDoc.length} in doc`;
+            finishDocBtn.disabled = currentDoc.length === 0;
+        }
+        
+        function updateDocPreview() {
+            if (currentDoc.length === 0) {
+                docPreview.style.display = 'none';
+                return;
+            }
+            
+            docPreview.style.display = 'block';
+            const items = currentDoc.map(id => {
+                const screenshot = screenshots.find(s => s.id === id);
+                return screenshot ? `• ${formatTime(screenshot.timestamp)} - ${screenshot.comment ? 'Commented' : 'No comment'}` : '';
+            }).filter(Boolean).join('\n');
+            
+            docItems.textContent = items || 'No items added yet';
+        }
+        
+        // Event listeners
+        clearAllBtn.addEventListener('click', async () => {
+            if (confirm('Clear all screenshots? This cannot be undone.')) {
+                await ipcRenderer.invoke('clear-all-screenshots');
+                loadScreenshots();
+            }
+        });
+        
+        finishDocBtn.addEventListener('click', async () => {
+            const result = await ipcRenderer.invoke('finish-document');
+            if (result.success) {
+                alert('Document exported successfully!');
+                loadScreenshots(); // Refresh to clear current doc
+            }
+        });
+        
+        closeBtn.addEventListener('click', () => {
+            window.close();
+        });
+        
+        // Listen for updates
+        ipcRenderer.on('screenshots-updated', () => {
+            loadScreenshots();
+        });
+    </script>
+</body>
+</html>

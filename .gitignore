@@ -1,0 +1,9 @@
+node_modules/
+screenshots/
+sessions/
+thumbnails/
+data.json
+*.log
+.DS_Store
+dist/
+*.tar.gz

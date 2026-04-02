@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Voice Recording Settings</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            line-height: 1.4;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            margin: 0 0 30px;
+            color: #333;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .setting-group {
+            margin-bottom: 20px;
+        }
+        
+        .setting-label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        
+        .setting-description {
+            font-size: 13px;
+            color: #777;
+            margin-bottom: 10px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s ease;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.1);
+        }
+        
+        .form-control[type="password"] {
+            font-family: monospace;
+        }
+        
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .service-card {
+            border: 2px solid #eee;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.2s ease;
+        }
+        
+        .service-card.available {
+            border-color: #4ecdc4;
+            background: #f8ffff;
+        }
+        
+        .service-card.primary {
+            border-color: #4ecdc4;
+            background: #e8f8f5;
+        }
+        
+        .service-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .service-name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .service-status {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-available { background: #d4edda; color: #155724; }
+        .status-configured { background: #cce5ff; color: #0066cc; }
+        .status-missing { background: #f8d7da; color: #721c24; }
+        
+        .service-description {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .api-key-input {
+            margin-top: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background: #4ecdc4;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-test {
+            background: #17a2b8;
+            color: white;
+            font-size: 11px;
+            padding: 4px 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4ecdc4;
+            cursor: pointer;
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4ecdc4;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .slider-value {
+            font-weight: 500;
+            color: #555;
+            min-width: 60px;
+            text-align: right;
+        }
+        
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .test-result {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .test-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .test-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .hidden { display: none; }
+        
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .radio-option input[type="radio"] {
+            margin-right: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Voice Recording Settings</h1>
+        
+        <div class="section">
+            <div class="section-title">Transcription Services</div>
+            
+            <div class="setting-group">
+                <label class="setting-label">Primary Service</label>
+                <div class="setting-description">Choose your preferred transcription service</div>
+                <div class="radio-group" id="primaryServiceOptions">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="service-grid" id="serviceGrid">
+                <!-- Populated by JavaScript -->
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">Audio Settings</div>
+            
+            <div class="setting-group">
+                <label class="setting-label">Voice Activity Detection Sensitivity</label>
+                <div class="setting-description">Higher values require louder speech to trigger recording</div>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="vadSensitivity" min="0.1" max="1.0" step="0.1" value="0.7">
+                    <span class="slider-value" id="vadSensitivityValue">0.7</span>
+                </div>
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label">Auto-stop after silence (seconds)</label>
+                <div class="setting-description">Recording stops automatically after this duration of silence</div>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="silenceDuration" min="0.5" max="5.0" step="0.5" value="1.5">
+                    <span class="slider-value" id="silenceDurationValue">1.5s</span>
+                </div>
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label">Maximum Recording Duration (seconds)</label>
+                <div class="setting-description">Recording stops automatically after this duration</div>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="maxDuration" min="10" max="300" step="10" value="60">
+                    <span class="slider-value" id="maxDurationValue">60s</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">Advanced Options</div>
+            
+            <div class="setting-group">
+                <label class="setting-label">Sample Rate (Hz)</label>
+                <select class="form-control" id="sampleRate">
+                    <option value="16000">16,000 Hz (Recommended)</option>
+                    <option value="22050">22,050 Hz</option>
+                    <option value="44100">44,100 Hz (CD Quality)</option>
+                    <option value="48000">48,000 Hz (Studio Quality)</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label">Audio Bit Rate (kbps)</label>
+                <select class="form-control" id="audioBitRate">
+                    <option value="64000">64 kbps</option>
+                    <option value="128000">128 kbps (Recommended)</option>
+                    <option value="192000">192 kbps</option>
+                    <option value="256000">256 kbps</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <div>
+                <button class="btn btn-secondary" id="resetBtn">Reset to Defaults</button>
+                <button class="btn btn-secondary" id="testMicBtn">Test Microphone</button>
+            </div>
+            <div>
+                <button class="btn btn-primary" id="saveBtn">Save Settings</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="voice-config.js"></script>
+    <script src="transcription-services.js"></script>
+    <script>
+        let currentConfig = null;
+        let transcriptionServices = null;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentConfig = window.voiceConfig;
+            transcriptionServices = new TranscriptionServices(currentConfig);
+            
+            loadSettings();
+            setupEventListeners();
+            updateServiceGrid();
+        });
+        
+        function loadSettings() {
+            // Load audio settings
+            document.getElementById('vadSensitivity').value = currentConfig.get('vadSensitivity');
+            document.getElementById('vadSensitivityValue').textContent = currentConfig.get('vadSensitivity');
+            
+            document.getElementById('silenceDuration').value = currentConfig.get('minSilenceDuration') / 1000;
+            document.getElementById('silenceDurationValue').textContent = (currentConfig.get('minSilenceDuration') / 1000) + 's';
+            
+            document.getElementById('maxDuration').value = currentConfig.get('maxRecordingDuration') / 1000;
+            document.getElementById('maxDurationValue').textContent = (currentConfig.get('maxRecordingDuration') / 1000) + 's';
+            
+            document.getElementById('sampleRate').value = currentConfig.get('sampleRate');
+            document.getElementById('audioBitRate').value = currentConfig.get('audioBitsPerSecond');
+        }
+        
+        function setupEventListeners() {
+            // Sliders
+            document.getElementById('vadSensitivity').addEventListener('input', (e) => {
+                document.getElementById('vadSensitivityValue').textContent = e.target.value;
+            });
+            
+            document.getElementById('silenceDuration').addEventListener('input', (e) => {
+                document.getElementById('silenceDurationValue').textContent = e.target.value + 's';
+            });
+            
+            document.getElementById('maxDuration').addEventListener('input', (e) => {
+                document.getElementById('maxDurationValue').textContent = e.target.value + 's';
+            });
+            
+            // Buttons
+            document.getElementById('saveBtn').addEventListener('click', saveSettings);
+            document.getElementById('resetBtn').addEventListener('click', resetSettings);
+            document.getElementById('testMicBtn').addEventListener('click', testMicrophone);
+        }
+        
+        function updateServiceGrid() {
+            const services = currentConfig.getAvailableServices();
+            const primaryService = currentConfig.get('primaryService');
+            
+            // Update primary service options
+            const primaryOptions = document.getElementById('primaryServiceOptions');
+            primaryOptions.innerHTML = '';
+            
+            services.forEach(service => {
+                const option = document.createElement('label');
+                option.className = 'radio-option';
+                option.innerHTML = `
+                    <input type="radio" name="primaryService" value="${service.id}" 
+                           ${service.id === primaryService ? 'checked' : ''}
+                           ${!service.available ? 'disabled' : ''}>
+                    <span>${service.name}</span>
+                `;
+                primaryOptions.appendChild(option);
+            });
+            
+            // Update service grid
+            const serviceGrid = document.getElementById('serviceGrid');
+            serviceGrid.innerHTML = '';
+            
+            services.forEach(service => {
+                const card = createServiceCard(service);
+                serviceGrid.appendChild(card);
+            });
+        }
+        
+        function createServiceCard(service) {
+            const card = document.createElement('div');
+            card.className = `service-card ${service.available ? 'available' : ''} ${service.id === currentConfig.get('primaryService') ? 'primary' : ''}`;
+            
+            const statusClass = service.available ? 
+                (service.requiresApiKey ? 'status-configured' : 'status-available') : 
+                'status-missing';
+            
+            const statusText = service.available ? 
+                (service.requiresApiKey ? 'Configured' : 'Available') : 
+                (service.requiresApiKey ? 'API Key Needed' : 'Not Available');
+            
+            card.innerHTML = `
+                <div class="service-card-header">
+                    <div class="service-name">${service.name}</div>
+                    <div class="service-status ${statusClass}">${statusText}</div>
+                </div>
+                <div class="service-description">${service.description}</div>
+                ${service.requiresApiKey ? `
+                    <div class="api-key-input">
+                        <input type="password" class="form-control" 
+                               placeholder="Enter API key..." 
+                               id="apiKey_${service.id}"
+                               value="${currentConfig.get(service.id + 'ApiKey') || ''}">
+                    </div>
+                    <div style="margin-top: 8px;">
+                        <button class="btn btn-test" onclick="testService('${service.id}')">Test</button>
+                    </div>
+                    <div class="test-result hidden" id="testResult_${service.id}"></div>
+                ` : ''}
+            `;
+            
+            return card;
+        }
+        
+        async function testService(serviceId) {
+            const button = event.target;
+            const resultDiv = document.getElementById(`testResult_${serviceId}`);
+            
+            button.disabled = true;
+            button.textContent = 'Testing...';
+            resultDiv.className = 'test-result hidden';
+            
+            try {
+                // Update API key first
+                const apiKeyInput = document.getElementById(`apiKey_${serviceId}`);
+                if (apiKeyInput) {
+                    currentConfig.set(serviceId + 'ApiKey', apiKeyInput.value);
+                }
+                
+                const result = await transcriptionServices.testService(serviceId);
+                
+                resultDiv.className = `test-result ${result.success ? 'test-success' : 'test-error'}`;
+                resultDiv.textContent = result.success ? 'Service test successful!' : result.error;
+                
+            } catch (error) {
+                resultDiv.className = 'test-result test-error';
+                resultDiv.textContent = 'Test failed: ' + error.message;
+            }
+            
+            button.disabled = false;
+            button.textContent = 'Test';
+        }
+        
+        function saveSettings() {
+            try {
+                // Save primary service
+                const primaryServiceRadio = document.querySelector('input[name="primaryService"]:checked');
+                if (primaryServiceRadio) {
+                    currentConfig.set('primaryService', primaryServiceRadio.value);
+                }
+                
+                // Save API keys
+                const services = currentConfig.getAvailableServices();
+                services.forEach(service => {
+                    if (service.requiresApiKey) {
+                        const apiKeyInput = document.getElementById(`apiKey_${service.id}`);
+                        if (apiKeyInput && apiKeyInput.value.trim()) {
+                            currentConfig.set(service.id + 'ApiKey', apiKeyInput.value.trim());
+                        }
+                    }
+                });
+                
+                // Save audio settings
+                currentConfig.update({
+                    vadSensitivity: parseFloat(document.getElementById('vadSensitivity').value),
+                    minSilenceDuration: parseFloat(document.getElementById('silenceDuration').value) * 1000,
+                    maxRecordingDuration: parseFloat(document.getElementById('maxDuration').value) * 1000,
+                    sampleRate: parseInt(document.getElementById('sampleRate').value),
+                    audioBitsPerSecond: parseInt(document.getElementById('audioBitRate').value)
+                });
+                
+                // Update UI
+                updateServiceGrid();
+                
+                // Show success
+                const saveBtn = document.getElementById('saveBtn');
+                const originalText = saveBtn.textContent;
+                saveBtn.textContent = 'Saved!';
+                saveBtn.style.background = '#27ae60';
+                
+                setTimeout(() => {
+                    saveBtn.textContent = originalText;
+                    saveBtn.style.background = '#4ecdc4';
+                }, 2000);
+                
+            } catch (error) {
+                alert('Error saving settings: ' + error.message);
+            }
+        }
+        
+        function resetSettings() {
+            if (confirm('Reset all settings to defaults? This cannot be undone.')) {
+                currentConfig.reset();
+                loadSettings();
+                updateServiceGrid();
+            }
+        }
+        
+        async function testMicrophone() {
+            const button = document.getElementById('testMicBtn');
+            button.disabled = true;
+            button.textContent = 'Testing...';
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                // Test successful - stop the stream
+                stream.getTracks().forEach(track => track.stop());
+                
+                button.textContent = 'Microphone OK!';
+                button.style.background = '#27ae60';
+                
+                setTimeout(() => {
+                    button.textContent = 'Test Microphone';
+                    button.style.background = '#6c757d';
+                    button.disabled = false;
+                }, 2000);
+                
+            } catch (error) {
+                button.textContent = 'Microphone Failed!';
+                button.style.background = '#e74c3c';
+                alert('Microphone test failed: ' + error.message);
+                
+                setTimeout(() => {
+                    button.textContent = 'Test Microphone';
+                    button.style.background = '#6c757d';
+                    button.disabled = false;
+                }, 2000);
+            }
+        }
+        
+        // Make functions global for onclick handlers
+        window.testService = testService;
+    </script>
+</body>
+</html>

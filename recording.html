@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .recording-container {
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .status {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #4ecdc4;
+        }
+        
+        .screenshot-preview {
+            width: 100px;
+            height: 60px;
+            background: #333;
+            border-radius: 8px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .voice-section {
+            margin: 15px 0;
+        }
+        
+        .voice-indicator {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        
+        .voice-indicator:hover {
+            transform: scale(1.05);
+        }
+        
+        .voice-indicator.recording {
+            animation: pulse 1s infinite;
+            background: #ff4757;
+        }
+        
+        .voice-indicator.processing {
+            animation: spin 1s linear infinite;
+            background: #ffa502;
+        }
+        
+        .voice-indicator.ready {
+            background: #4ecdc4;
+        }
+        
+        .voice-indicator.error {
+            background: #ff3742;
+        }
+        
+        .audio-level-ring {
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            right: -5px;
+            bottom: -5px;
+            border: 3px solid transparent;
+            border-radius: 50%;
+            transition: border-color 0.1s ease;
+        }
+        
+        .voice-indicator.recording .audio-level-ring {
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .voice-text {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 14px;
+            line-height: 1.4;
+            min-height: 60px;
+            max-height: 120px;
+            overflow-y: auto;
+            text-align: left;
+        }
+        
+        .voice-text.empty {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+        }
+        
+        .transcription-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            margin-top: 5px;
+            color: #999;
+        }
+        
+        .quality-indicator {
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .quality-excellent { background: #27ae60; color: white; }
+        .quality-good { background: #f39c12; color: white; }
+        .quality-fair { background: #e67e22; color: white; }
+        .quality-poor { background: #e74c3c; color: white; }
+        .quality-unavailable { background: #95a5a6; color: white; }
+        
+        .recording-duration {
+            font-size: 14px;
+            color: #4ecdc4;
+            margin: 10px 0;
+        }
+        
+        .error-message {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            border-radius: 6px;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 12px;
+            color: #ff6b6b;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-primary {
+            background: #4ecdc4;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+        
+        .session-count {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+        
+        .voice-tips {
+            font-size: 11px;
+            color: #999;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .permission-prompt {
+            background: rgba(52, 152, 219, 0.2);
+            border: 1px solid #3498db;
+            border-radius: 6px;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 12px;
+            color: #5dade2;
+        }
+    </style>
+</head>
+<body>
+    <div class="recording-container">
+        <div class="session-count" id="sessionCount">0 items</div>
+        
+        <div class="status" id="status">Screenshot captured!</div>
+        
+        <div class="screenshot-preview" id="preview">
+            📷 Screenshot
+        </div>
+        
+        <div class="voice-section">
+            <div class="voice-indicator ready" id="voiceBtn">
+                <div class="audio-level-ring" id="audioLevelRing"></div>
+                🎤
+            </div>
+            
+            <div class="recording-duration" id="duration" style="display: none;">
+                00:00
+            </div>
+            
+            <div class="permission-prompt" id="permissionPrompt" style="display: none;">
+                Click "Allow" to enable microphone access for voice recording
+            </div>
+            
+            <div class="voice-text empty" id="voiceText">
+                Click the microphone to record voice commentary...
+            </div>
+            
+            <div class="transcription-info" id="transcriptionInfo" style="display: none;">
+                <span class="service-info" id="serviceInfo"></span>
+                <span class="quality-indicator" id="qualityIndicator"></span>
+            </div>
+            
+            <div class="error-message" id="errorMessage" style="display: none;"></div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-secondary" id="cancelBtn">Cancel</button>
+            <button class="btn btn-secondary" id="retryBtn" style="display: none;">Retry Recording</button>
+            <button class="btn btn-primary" id="saveBtn">Save & Continue</button>
+            <button class="btn btn-secondary" id="exportBtn">Export Session</button>
+        </div>
+        
+        <div class="voice-tips">
+            💡 Tip: Speak clearly and pause briefly when finished. Auto-stops after silence.
+        </div>
+    </div>
+
+    <script src="voice-pipeline.js"></script>
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        let currentScreenshot = '';
+        let voiceText = '';
+        let sessionCount = 0;
+        let voicePipeline = null;
+        let recordingStartTime = null;
+        let durationTimer = null;
+        let transcriptionResult = null;
+        
+        // Elements
+        const status = document.getElementById('status');
+        const preview = document.getElementById('preview');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceTextEl = document.getElementById('voiceText');
+        const audioLevelRing = document.getElementById('audioLevelRing');
+        const duration = document.getElementById('duration');
+        const permissionPrompt = document.getElementById('permissionPrompt');
+        const transcriptionInfo = document.getElementById('transcriptionInfo');
+        const serviceInfo = document.getElementById('serviceInfo');
+        const qualityIndicator = document.getElementById('qualityIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const retryBtn = document.getElementById('retryBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const sessionCountEl = document.getElementById('sessionCount');
+        
+        // Initialize voice pipeline
+        async function initVoicePipeline() {
+            voicePipeline = new VoicePipeline({
+                transcriptionService: 'browser', // Start with browser, fallback to others
+                apiKey: null, // Could be configured from settings
+                onStateChange: handleVoiceStateChange,
+                onTranscription: handleTranscription,
+                onError: handleVoiceError,
+                onAudioLevel: handleAudioLevel
+            });
+        }
+        
+        function handleVoiceStateChange(state, data = {}) {
+            console.log('Voice state changed:', state, data);
+            
+            voiceBtn.className = `voice-indicator ${state}`;
+            
+            switch (state) {
+                case 'recording':
+                    voiceBtn.textContent = '⏹️';
+                    status.textContent = 'Recording voice...';
+                    duration.style.display = 'block';
+                    startDurationTimer();
+                    hideError();
+                    break;
+                    
+                case 'processing':
+                    voiceBtn.textContent = '⚡';
+                    status.textContent = 'Processing voice...';
+                    stopDurationTimer();
+                    break;
+                    
+                case 'completed':
+                    voiceBtn.textContent = '🎤';
+                    voiceBtn.className = 'voice-indicator ready';
+                    status.textContent = 'Voice commentary added!';
+                    duration.style.display = 'none';
+                    break;
+                    
+                case 'error':
+                    voiceBtn.textContent = '❌';
+                    status.textContent = 'Voice recording failed';
+                    duration.style.display = 'none';
+                    retryBtn.style.display = 'inline-block';
+                    break;
+                    
+                default:
+                    voiceBtn.textContent = '🎤';
+                    voiceBtn.className = 'voice-indicator ready';
+            }
+        }
+        
+        function handleTranscription(result) {
+            console.log('Transcription received:', result);
+            
+            transcriptionResult = result;
+            voiceText = result.text;
+            
+            voiceTextEl.textContent = result.text;
+            voiceTextEl.className = 'voice-text';
+            
+            // Show transcription info
+            serviceInfo.textContent = `Transcribed via ${result.service}`;
+            qualityIndicator.textContent = voicePipeline.getQualityIndicator(result.confidence, result.service);
+            qualityIndicator.className = `quality-indicator quality-${voicePipeline.getQualityIndicator(result.confidence, result.service)}`;
+            transcriptionInfo.style.display = 'flex';
+        }
+        
+        function handleVoiceError(message, error) {
+            console.error('Voice error:', message, error);
+            
+            let displayMessage = message;
+            if (typeof error === 'string') {
+                displayMessage += ': ' + error;
+            } else if (error && error.message) {
+                displayMessage += ': ' + error.message;
+            }
+            
+            showError(displayMessage);
+            handleVoiceStateChange('error');
+        }
+        
+        function handleAudioLevel(level) {
+            // Update audio level ring opacity based on input level
+            const opacity = Math.min(1, level * 3); // Amplify for visibility
+            audioLevelRing.style.borderColor = `rgba(255, 255, 255, ${opacity})`;
+        }
+        
+        function startDurationTimer() {
+            recordingStartTime = Date.now();
+            durationTimer = setInterval(() => {
+                const elapsed = Date.now() - recordingStartTime;
+                const seconds = Math.floor(elapsed / 1000);
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                
+                duration.textContent = `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+        
+        function stopDurationTimer() {
+            if (durationTimer) {
+                clearInterval(durationTimer);
+                durationTimer = null;
+            }
+        }
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+        
+        function showPermissionPrompt() {
+            permissionPrompt.style.display = 'block';
+        }
+        
+        function hidePermissionPrompt() {
+            permissionPrompt.style.display = 'none';
+        }
+        
+        // Event listeners
+        voiceBtn.addEventListener('click', async () => {
+            if (!voicePipeline) {
+                showError('Voice pipeline not initialized');
+                return;
+            }
+            
+            if (voicePipeline.isRecording) {
+                const result = voicePipeline.stopRecording();
+                if (!result.success) {
+                    showError(result.error);
+                }
+            } else {
+                hideError();
+                showPermissionPrompt();
+                
+                const result = await voicePipeline.startRecording();
+                hidePermissionPrompt();
+                
+                if (!result.success) {
+                    if (result.error.includes('denied') || result.error.includes('permission')) {
+                        showError('Microphone access denied. Please enable microphone permissions in your browser settings.');
+                    } else {
+                        showError(result.error);
+                    }
+                    handleVoiceStateChange('error');
+                }
+            }
+        });
+        
+        retryBtn.addEventListener('click', async () => {
+            retryBtn.style.display = 'none';
+            hideError();
+            resetVoiceInterface();
+            
+            // Try recording again
+            voiceBtn.click();
+        });
+        
+        cancelBtn.addEventListener('click', () => {
+            if (voicePipeline) {
+                voicePipeline.cleanup();
+            }
+            window.close();
+            ipcRenderer.invoke('stop-recording', { cancelled: true });
+        });
+        
+        saveBtn.addEventListener('click', () => {
+            const data = {
+                screenshot: currentScreenshot,
+                voiceText: voiceText,
+                voiceMetadata: transcriptionResult ? {
+                    confidence: transcriptionResult.confidence,
+                    service: transcriptionResult.service,
+                    duration: transcriptionResult.duration
+                } : null,
+                timestamp: Date.now()
+            };
+            
+            if (voicePipeline) {
+                voicePipeline.cleanup();
+            }
+            
+            ipcRenderer.invoke('stop-recording', data);
+            sessionCount++;
+            updateSessionCount();
+            
+            // Reset for next capture
+            resetInterface();
+        });
+        
+        exportBtn.addEventListener('click', async () => {
+            const result = await ipcRenderer.invoke('open-export-ui');
+            if (result.success) {
+                status.textContent = 'Export window opened';
+            }
+        });
+        
+        function resetVoiceInterface() {
+            voiceText = '';
+            transcriptionResult = null;
+            voiceTextEl.textContent = 'Click the microphone to record voice commentary...';
+            voiceTextEl.className = 'voice-text empty';
+            transcriptionInfo.style.display = 'none';
+            duration.style.display = 'none';
+            stopDurationTimer();
+            hideError();
+            hidePermissionPrompt();
+            handleVoiceStateChange('ready');
+        }
+        
+        function resetInterface() {
+            resetVoiceInterface();
+            status.textContent = 'Ready for next capture';
+            window.close();
+        }
+        
+        function updateSessionCount() {
+            sessionCountEl.textContent = `${sessionCount} items`;
+        }
+        
+        // Listen for screenshot taken
+        ipcRenderer.on('screenshot-taken', (event, data) => {
+            currentScreenshot = data.filename;
+            preview.textContent = `📷 ${data.filename}`;
+            updateSessionCount();
+        });
+        
+        // Initialize when DOM loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            initVoicePipeline();
+        });
+        
+        // Cleanup on window close
+        window.addEventListener('beforeunload', () => {
+            if (voicePipeline) {
+                voicePipeline.cleanup();
+            }
+            stopDurationTimer();
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                voiceBtn.click();
+            } else if (e.key === 'Escape') {
+                if (voicePipeline && voicePipeline.isRecording) {
+                    voicePipeline.stopRecording();
+                } else {
+                    cancelBtn.click();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

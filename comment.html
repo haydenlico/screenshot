@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: rgba(0,0,0,0.95);
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #4ecdc4;
+        }
+        
+        .timestamp {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .content {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+        }
+        
+        .screenshot-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .screenshot-container {
+            flex: 1;
+            background: #222;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .screenshot-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        
+        .screenshot-placeholder {
+            color: #666;
+            font-size: 48px;
+        }
+        
+        .comment-panel {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .comment-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #4ecdc4;
+        }
+        
+        .comment-textarea {
+            width: 100%;
+            min-height: 120px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            padding: 12px;
+            color: white;
+            font-size: 14px;
+            line-height: 1.4;
+            resize: vertical;
+            font-family: inherit;
+        }
+        
+        .comment-textarea:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .comment-textarea::placeholder {
+            color: #999;
+        }
+        
+        .voice-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .voice-icon {
+            font-size: 14px;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background: #4ecdc4;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .btn-success {
+            background: #26de81;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .tags-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        
+        .tag {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            padding: 4px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .tag:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .tag.selected {
+            background: #4ecdc4;
+            border-color: #4ecdc4;
+        }
+        
+        .priority-selector {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .priority-option {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .priority-low {
+            background: rgba(46, 204, 113, 0.2);
+            border: 1px solid rgba(46, 204, 113, 0.4);
+        }
+        
+        .priority-medium {
+            background: rgba(255, 165, 2, 0.2);
+            border: 1px solid rgba(255, 165, 2, 0.4);
+        }
+        
+        .priority-high {
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid rgba(255, 71, 87, 0.4);
+        }
+        
+        .priority-option.selected {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+        
+        .priority-option:not(.selected) {
+            opacity: 0.6;
+        }
+        
+        .auto-save-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #26de81;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .auto-save-indicator.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">Comment on Screenshot</div>
+        <div class="timestamp" id="timestamp">Just now</div>
+    </div>
+    
+    <div class="content">
+        <div class="screenshot-panel">
+            <div class="screenshot-container" id="screenshotContainer">
+                <div class="screenshot-placeholder">📸</div>
+            </div>
+        </div>
+        
+        <div class="comment-panel">
+            <div class="comment-section">
+                <div class="section-title">Your Feedback</div>
+                <textarea 
+                    class="comment-textarea" 
+                    id="commentText" 
+                    placeholder="Click here, then use Function key (Wispr Flow) to dictate your feedback..."
+                ></textarea>
+                <div class="voice-hint">
+                    <span class="voice-icon">🎤</span>
+                    <span>Use Function key for Wispr Flow dictation</span>
+                </div>
+            </div>
+            
+            <div class="comment-section">
+                <div class="section-title">Category</div>
+                <div class="tags-section">
+                    <div class="tag" data-tag="ui">UI Issue</div>
+                    <div class="tag" data-tag="ux">UX Problem</div>
+                    <div class="tag" data-tag="bug">Bug</div>
+                    <div class="tag" data-tag="design">Design</div>
+                    <div class="tag" data-tag="content">Content</div>
+                    <div class="tag" data-tag="performance">Performance</div>
+                </div>
+            </div>
+            
+            <div class="comment-section">
+                <div class="section-title">Priority</div>
+                <div class="priority-selector">
+                    <div class="priority-option priority-low" data-priority="low">Low</div>
+                    <div class="priority-option priority-medium selected" data-priority="medium">Medium</div>
+                    <div class="priority-option priority-high" data-priority="high">High</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="actions">
+        <button class="btn btn-danger" id="deleteBtn">Delete</button>
+        <button class="btn btn-secondary" id="saveOnlyBtn">Save Only</button>
+        <button class="btn btn-success" id="addToDocBtn">Add to Doc</button>
+        <button class="btn btn-secondary" id="closeBtn">Close</button>
+    </div>
+    
+    <div class="auto-save-indicator" id="autoSaveIndicator">Auto-saved</div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        let screenshotId = null;
+        let screenshotData = null;
+        let selectedTags = [];
+        let selectedPriority = 'medium';
+        let autoSaveTimeout = null;
+        
+        // Elements
+        const timestamp = document.getElementById('timestamp');
+        const screenshotContainer = document.getElementById('screenshotContainer');
+        const commentText = document.getElementById('commentText');
+        const deleteBtn = document.getElementById('deleteBtn');
+        const saveOnlyBtn = document.getElementById('saveOnlyBtn');
+        const addToDocBtn = document.getElementById('addToDocBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const autoSaveIndicator = document.getElementById('autoSaveIndicator');
+        
+        // Get screenshot ID from URL params or IPC
+        window.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            screenshotId = urlParams.get('id');
+            
+            if (screenshotId) {
+                await loadScreenshot(screenshotId);
+            }
+        });
+        
+        async function loadScreenshot(id) {
+            try {
+                const result = await ipcRenderer.invoke('get-screenshot', id);
+                if (result.success) {
+                    screenshotData = result.screenshot;
+                    displayScreenshot();
+                    loadExistingComment();
+                }
+            } catch (error) {
+                console.error('Failed to load screenshot:', error);
+            }
+        }
+        
+        function displayScreenshot() {
+            if (!screenshotData) return;
+            
+            timestamp.textContent = new Date(screenshotData.timestamp).toLocaleString();
+            
+            // Display the screenshot
+            screenshotContainer.innerHTML = `
+                <img class="screenshot-image" src="${screenshotData.path}" alt="Screenshot" />
+            `;
+        }
+        
+        function loadExistingComment() {
+            if (screenshotData && screenshotData.comment) {
+                commentText.value = screenshotData.comment;
+                
+                if (screenshotData.tags) {
+                    selectedTags = screenshotData.tags;
+                    updateTagSelection();
+                }
+                
+                if (screenshotData.priority) {
+                    selectedPriority = screenshotData.priority;
+                    updatePrioritySelection();
+                }
+            }
+            
+            // Auto-focus the textarea
+            setTimeout(() => {
+                commentText.focus();
+            }, 100);
+        }
+        
+        function updateTagSelection() {
+            document.querySelectorAll('.tag').forEach(tag => {
+                const tagValue = tag.dataset.tag;
+                tag.classList.toggle('selected', selectedTags.includes(tagValue));
+            });
+        }
+        
+        function updatePrioritySelection() {
+            document.querySelectorAll('.priority-option').forEach(option => {
+                option.classList.toggle('selected', option.dataset.priority === selectedPriority);
+            });
+        }
+        
+        function showAutoSaved() {
+            autoSaveIndicator.classList.add('show');
+            setTimeout(() => {
+                autoSaveIndicator.classList.remove('show');
+            }, 2000);
+        }
+        
+        function autoSave() {
+            if (autoSaveTimeout) {
+                clearTimeout(autoSaveTimeout);
+            }
+            
+            autoSaveTimeout = setTimeout(async () => {
+                await saveComment(false);
+                showAutoSaved();
+            }, 2000); // Auto-save after 2 seconds of inactivity
+        }
+        
+        async function saveComment(closeAfter = false) {
+            const commentData = {
+                id: screenshotId,
+                comment: commentText.value,
+                tags: selectedTags,
+                priority: selectedPriority,
+                lastModified: Date.now()
+            };
+            
+            try {
+                const result = await ipcRenderer.invoke('save-screenshot-comment', commentData);
+                if (result.success && closeAfter) {
+                    window.close();
+                }
+                return result.success;
+            } catch (error) {
+                console.error('Failed to save comment:', error);
+                return false;
+            }
+        }
+        
+        async function addToDocument() {
+            const success = await saveComment();
+            if (success) {
+                const result = await ipcRenderer.invoke('add-screenshot-to-doc', screenshotId);
+                if (result.success) {
+                    window.close();
+                }
+            }
+        }
+        
+        async function deleteScreenshot() {
+            if (confirm('Delete this screenshot? This cannot be undone.')) {
+                const result = await ipcRenderer.invoke('delete-screenshot', screenshotId);
+                if (result.success) {
+                    window.close();
+                }
+            }
+        }
+        
+        // Event listeners
+        commentText.addEventListener('input', autoSave);
+        
+        document.querySelectorAll('.tag').forEach(tag => {
+            tag.addEventListener('click', () => {
+                const tagValue = tag.dataset.tag;
+                const index = selectedTags.indexOf(tagValue);
+                
+                if (index === -1) {
+                    selectedTags.push(tagValue);
+                } else {
+                    selectedTags.splice(index, 1);
+                }
+                
+                updateTagSelection();
+                autoSave();
+            });
+        });
+        
+        document.querySelectorAll('.priority-option').forEach(option => {
+            option.addEventListener('click', () => {
+                selectedPriority = option.dataset.priority;
+                updatePrioritySelection();
+                autoSave();
+            });
+        });
+        
+        deleteBtn.addEventListener('click', deleteScreenshot);
+        saveOnlyBtn.addEventListener('click', () => saveComment(true));
+        addToDocBtn.addEventListener('click', addToDocument);
+        closeBtn.addEventListener('click', () => window.close());
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 's') {
+                    e.preventDefault();
+                    saveComment();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addToDocument();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

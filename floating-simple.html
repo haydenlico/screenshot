@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            width: 60px;
+            height: 60px;
+            background: transparent;
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        .floating-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: 3px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            -webkit-app-region: drag;
+        }
+        
+        .floating-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        
+        .floating-button:active {
+            transform: scale(0.95);
+        }
+        
+        .icon {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .floating-button.success {
+            background: linear-gradient(45deg, #26de81, #20bf6b);
+            animation: pulse 0.5s ease-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        
+        .count-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff4757;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.2s ease;
+        }
+        
+        .count-badge.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-button" id="feedbackBtn">
+        <div class="icon">📸</div>
+        <div class="count-badge" id="countBadge">0</div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        const btn = document.getElementById('feedbackBtn');
+        const countBadge = document.getElementById('countBadge');
+        let screenshotCount = 0;
+        
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            
+            if (e.target.closest('.floating-button')) {
+                try {
+                    const result = await ipcRenderer.invoke('take-screenshot');
+                    
+                    if (result.success) {
+                        // Success animation
+                        btn.classList.add('success');
+                        setTimeout(() => {
+                            btn.classList.remove('success');
+                        }, 500);
+                        
+                        // Update count
+                        screenshotCount++;
+                        updateBadge();
+                    } else {
+                        console.error('Screenshot failed:', result.error);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                }
+            }
+        });
+        
+        // Double-click to open gallery
+        btn.addEventListener('dblclick', async (e) => {
+            e.stopPropagation();
+            await ipcRenderer.invoke('show-gallery');
+        });
+        
+        function updateBadge() {
+            countBadge.textContent = screenshotCount;
+            if (screenshotCount > 0) {
+                countBadge.classList.add('show');
+            } else {
+                countBadge.classList.remove('show');
+            }
+        }
+        
+        // Listen for screenshot taken notifications
+        ipcRenderer.on('screenshot-taken', () => {
+            screenshotCount++;
+            updateBadge();
+        });
+        
+        // Context menu for quick actions
+        btn.addEventListener('contextmenu', async (e) => {
+            e.preventDefault();
+            await ipcRenderer.invoke('show-gallery');
+        });
+        
+        // Load initial count (you could get this from main process)
+        window.addEventListener('DOMContentLoaded', () => {
+            // Start with clean slate or load from storage
+            updateBadge();
+        });
+    </script>
+</body>
+</html>
